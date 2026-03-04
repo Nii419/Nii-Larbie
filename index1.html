@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Catch Log — Firebase Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --ocean: #16213e;
+    --tide: #0f3460;
+    --foam: #e8f4f8;
+    --gold: #f0a500;
+    --coral: #e84545;
+    --sage: #53917e;
+    --paper: #faf7f2;
+    --mist: #b8cdd8;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(–ocean);
+font-family: ‘Courier Prime’, monospace;
+color: var(–paper);
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* Animated wave background */
+body::before {
+content: ‘’;
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+background:
+radial-gradient(ellipse at 20% 50%, rgba(15, 52, 96, 0.8) 0%, transparent 50%),
+radial-gradient(ellipse at 80% 20%, rgba(22, 33, 62, 0.9) 0%, transparent 50%),
+linear-gradient(180deg, #0d1b2a 0%, #16213e 40%, #1a1a2e 100%);
+z-index: -1;
+}
+
+/* Floating fish decorations */
+.fish-deco {
+position: fixed;
+font-size: 1.5rem;
+opacity: 0.07;
+animation: drift linear infinite;
+pointer-events: none;
+z-index: 0;
+}
+@keyframes drift {
+from { transform: translateX(-150px) translateY(0); }
+to { transform: translateX(calc(100vw + 150px)) translateY(-30px); }
+}
+
+header {
+text-align: center;
+padding: 3rem 1rem 2rem;
+position: relative;
+z-index: 1;
+}
+
+header h1 {
+font-family: ‘Playfair Display’, serif;
+font-size: clamp(2.5rem, 6vw, 5rem);
+font-weight: 900;
+color: var(–gold);
+text-shadow: 0 0 60px rgba(240, 165, 0, 0.3);
+letter-spacing: -1px;
+line-height: 1;
+}
+
+header p {
+color: var(–mist);
+margin-top: 0.5rem;
+font-size: 0.9rem;
+letter-spacing: 4px;
+text-transform: uppercase;
+}
+
+.wave-divider {
+text-align: center;
+color: var(–tide);
+font-size: 1.5rem;
+letter-spacing: 8px;
+margin: 0.5rem 0;
+opacity: 0.6;
+}
+
+/* Stats bar */
+.stats-bar {
+display: flex;
+justify-content: center;
+gap: 3rem;
+padding: 1.5rem;
+background: rgba(255,255,255,0.03);
+border-top: 1px solid rgba(255,255,255,0.05);
+border-bottom: 1px solid rgba(255,255,255,0.05);
+position: relative;
+z-index: 1;
+flex-wrap: wrap;
+}
+
+.stat {
+text-align: center;
+}
+
+.stat-number {
+font-family: ‘Playfair Display’, serif;
+font-size: 2rem;
+font-weight: 700;
+color: var(–gold);
+line-height: 1;
+}
+
+.stat-label {
+font-size: 0.7rem;
+letter-spacing: 3px;
+text-transform: uppercase;
+color: var(–mist);
+margin-top: 0.2rem;
+}
+
+/* Main layout */
+.container {
+max-width: 1200px;
+margin: 0 auto;
+padding: 2rem 1.5rem;
+position: relative;
+z-index: 1;
+}
+
+/* Form */
+.form-section {
+background: rgba(255,255,255,0.04);
+border: 1px solid rgba(240, 165, 0, 0.2);
+border-radius: 2px;
+padding: 2rem;
+margin-bottom: 2.5rem;
+position: relative;
+backdrop-filter: blur(10px);
+}
+
+.form-section::before {
+content: ‘⚓ LOG A CATCH’;
+position: absolute;
+top: -0.75rem;
+left: 1.5rem;
+background: var(–ocean);
+padding: 0 0.75rem;
+font-size: 0.75rem;
+letter-spacing: 4px;
+color: var(–gold);
+font-weight: 700;
+}
+
+.form-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+gap: 1rem;
+margin-bottom: 1rem;
+}
+
+.field {
+display: flex;
+flex-direction: column;
+gap: 0.4rem;
+}
+
+label {
+font-size: 0.7rem;
+letter-spacing: 3px;
+text-transform: uppercase;
+color: var(–mist);
+}
+
+input, select {
+background: rgba(255,255,255,0.05);
+border: 1px solid rgba(255,255,255,0.1);
+color: var(–paper);
+padding: 0.7rem 1rem;
+font-family: ‘Courier Prime’, monospace;
+font-size: 0.95rem;
+border-radius: 2px;
+transition: all 0.2s;
+outline: none;
+}
+
+input:focus, select:focus {
+border-color: var(–gold);
+background: rgba(240, 165, 0, 0.05);
+box-shadow: 0 0 0 3px rgba(240, 165, 0, 0.1);
+}
+
+select option { background: var(–ink); }
+
+.btn-add {
+background: var(–gold);
+color: var(–ink);
+border: none;
+padding: 0.8rem 2.5rem;
+font-family: ‘Courier Prime’, monospace;
+font-weight: 700;
+font-size: 0.85rem;
+letter-spacing: 3px;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.2s;
+border-radius: 2px;
+display: block;
+width: 100%;
+}
+
+.btn-add:hover {
+background: #ffb930;
+transform: translateY(-1px);
+box-shadow: 0 6px 20px rgba(240, 165, 0, 0.3);
+}
+
+.btn-add:active { transform: translateY(0); }
+
+/* Table section */
+.log-section {
+background: rgba(255,255,255,0.03);
+border: 1px solid rgba(255,255,255,0.07);
+border-radius: 2px;
+overflow: hidden;
+backdrop-filter: blur(10px);
+}
+
+.log-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 1.2rem 1.5rem;
+border-bottom: 1px solid rgba(255,255,255,0.06);
+flex-wrap: wrap;
+gap: 1rem;
+}
+
+.log-title {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.1rem;
+color: var(–gold);
+letter-spacing: 1px;
+}
+
+.filter-row {
+display: flex;
+gap: 0.5rem;
+flex-wrap: wrap;
+}
+
+.filter-btn {
+background: transparent;
+border: 1px solid rgba(255,255,255,0.15);
+color: var(–mist);
+padding: 0.35rem 0.9rem;
+font-family: ‘Courier Prime’, monospace;
+font-size: 0.75rem;
+letter-spacing: 2px;
+text-transform: uppercase;
+cursor: pointer;
+border-radius: 2px;
+transition: all 0.2s;
+}
+
+.filter-btn.active, .filter-btn:hover {
+border-color: var(–gold);
+color: var(–gold);
+background: rgba(240, 165, 0, 0.08);
+}
+
+/* Table */
+table {
+width: 100%;
+border-collapse: collapse;
+}
+
+thead th {
+padding: 0.9rem 1.2rem;
+text-align: left;
+font-size: 0.65rem;
+letter-spacing: 3px;
+text-transform: uppercase;
+color: var(–mist);
+border-bottom: 1px solid rgba(255,255,255,0.06);
+background: rgba(0,0,0,0.1);
+cursor: pointer;
+user-select: none;
+white-space: nowrap;
+}
+
+thead th:hover { color: var(–gold); }
+
+tbody tr {
+border-bottom: 1px solid rgba(255,255,255,0.04);
+transition: background 0.15s;
+animation: rowIn 0.3s ease both;
+}
+
+@keyframes rowIn {
+from { opacity: 0; transform: translateY(-8px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+tbody td {
+padding: 1rem 1.2rem;
+font-size: 0.9rem;
+vertical-align: middle;
+}
+
+.fish-badge {
+display: inline-flex;
+align-items: center;
+gap: 0.4rem;
+background: rgba(83, 145, 126, 0.15);
+border: 1px solid rgba(83, 145, 126, 0.3);
+padding: 0.2rem 0.6rem;
+border-radius: 2px;
+font-size: 0.8rem;
+color: #7ecbb8;
+}
+
+.person-tag {
+color: var(–gold);
+font-weight: 700;
+}
+
+.amount-tag {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.1rem;
+color: var(–paper);
+}
+
+.date-tag {
+color: var(–mist);
+font-size: 0.82rem;
+}
+
+.delete-btn {
+background: transparent;
+border: 1px solid rgba(232, 69, 69, 0.2);
+color: rgba(232, 69, 69, 0.5);
+width: 28px;
+height: 28px;
+border-radius: 2px;
+cursor: pointer;
+font-size: 0.8rem;
+transition: all 0.2s;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+.delete-btn:hover {
+border-color: var(–coral);
+color: var(–coral);
+background: rgba(232, 69, 69, 0.1);
+}
+
+/* Empty state */
+.empty-state {
+text-align: center;
+padding: 4rem 2rem;
+color: var(–mist);
+}
+
+.empty-state .fish-icon {
+font-size: 3rem;
+display: block;
+margin-bottom: 1rem;
+opacity: 0.3;
+}
+
+.empty-state p {
+font-size: 0.85rem;
+letter-spacing: 2px;
+text-transform: uppercase;
+opacity: 0.5;
+}
+
+/* Toast notification */
+.toast {
+position: fixed;
+bottom: 2rem;
+right: 2rem;
+background: var(–sage);
+color: white;
+padding: 1rem 1.5rem;
+border-radius: 2px;
+font-size: 0.85rem;
+letter-spacing: 1px;
+transform: translateY(100px);
+opacity: 0;
+transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+z-index: 100;
+box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.toast.show {
+transform: translateY(0);
+opacity: 1;
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+table { display: block; overflow-x: auto; }
+.stats-bar { gap: 1.5rem; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- Floating fish -->
+
+<div class="fish-deco" style="top:15%;animation-duration:28s;animation-delay:-5s;font-size:2rem;">🐟</div>
+<div class="fish-deco" style="top:45%;animation-duration:35s;animation-delay:-12s;font-size:1.2rem;">🐠</div>
+<div class="fish-deco" style="top:70%;animation-duration:22s;animation-delay:-8s;font-size:1.8rem;">🐡</div>
+<div class="fish-deco" style="top:30%;animation-duration:40s;animation-delay:-20s;font-size:2.5rem;">🦈</div>
+
+<header>
+  <h1>The Catch Log</h1>
+  <div class="wave-divider">〰〰〰〰〰〰〰〰〰〰</div>
+  <p>Track every haul, every hand</p>
+</header>
+
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-number" id="stat-total">0</div>
+    <div class="stat-label">Total Entries</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number" id="stat-fish">0</div>
+    <div class="stat-label">Fish Logged</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number" id="stat-people">0</div>
+    <div class="stat-label">Contributors</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number" id="stat-types">0</div>
+    <div class="stat-label">Fish Types</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Entry Form -->
+
+  <div class="form-section">
+    <div class="form-grid">
+      <div class="field">
+        <label>Brought By</label>
+        <input type="text" id="inp-person" placeholder="Name..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Fish Type</label>
+        <input type="text" id="inp-type" placeholder="e.g. Salmon, Tuna..." list="fish-suggestions" autocomplete="off">
+        <datalist id="fish-suggestions">
+          <option value="Salmon"><option value="Tuna"><option value="Cod"><option value="Bass">
+          <option value="Trout"><option value="Halibut"><option value="Snapper"><option value="Mahi-Mahi">
+          <option value="Tilapia"><option value="Catfish"><option value="Perch"><option value="Walleye">
+          <option value="Pike"><option value="Carp"><option value="Herring"><option value="Mackerel">
+        </datalist>
+      </div>
+      <div class="field">
+        <label>Amount</label>
+        <input type="number" id="inp-amount" placeholder="0" min="1">
+      </div>
+      <div class="field">
+        <label>Unit</label>
+        <select id="inp-unit">
+          <option value="fish">fish</option>
+          <option value="lbs">lbs</option>
+          <option value="kg">kg</option>
+          <option value="oz">oz</option>
+          <option value="dozen">dozen</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Date Received</label>
+        <input type="date" id="inp-date">
+      </div>
+      <div class="field">
+        <label>Notes (optional)</label>
+        <input type="text" id="inp-notes" placeholder="Any notes...">
+      </div>
+    </div>
+    <button class="btn-add" onclick="addEntry()">+ Log This Catch</button>
+  </div>
+
+  <!-- Log Table -->
+
+  <div class="log-section">
+    <div class="log-header">
+      <span class="log-title">🐟 Catch Records</span>
+      <div class="filter-row" id="filter-row">
+        <button class="filter-btn active" onclick="filterBy('all', this)">All</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('person')">Brought By ↕</th>
+          <th onclick="sortBy('type')">Fish Type ↕</th>
+          <th onclick="sortBy('amount')">Amount ↕</th>
+          <th onclick="sortBy('date')">Date ↕</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="log-body">
+      </tbody>
+    </table>
+    <div class="empty-state" id="empty-state">
+      <span class="fish-icon">🎣</span>
+      <p>No catches logged yet — cast your first entry above</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, serverTimestamp, query, orderBy }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ── Firebase config ──────────────────────────────────────────────
+  const firebaseConfig = {
+    apiKey: "AIzaSyBjir5TQCryziBL8ZqaQpE_o9abNNyJHxM",
+    authDomain: "fish-market-89710.firebaseapp.com",
+    projectId: "fish-market-89710",
+    storageBucket: "fish-market-89710.firebasestorage.app",
+    messagingSenderId: "576625326707",
+    appId: "1:576625326707:web:6e31fb46e9fa3ce1628806"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+  const catchesCol = collection(db, "catches");
+
+  // ── State ────────────────────────────────────────────────────────
+  let entries = [];
+  let sortField = 'date';
+  let sortAsc = false;
+  let activeFilter = 'all';
+
+  // Set today's date
+  document.getElementById('inp-date').valueAsDate = new Date();
+
+  // ── Toast ────────────────────────────────────────────────────────
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ── Fish emoji helper ────────────────────────────────────────────
+  const FISH_EMOJI = {
+    'salmon':'🐟','tuna':'🐟','trout':'🐟','mahi':'🐠',
+    'bass':'🐠','snapper':'🐠','tilapia':'🐠',
+    'puffer':'🐡','blowfish':'🐡','shark':'🦈','default':'🐟'
+  };
+  function getFishEmoji(type) {
+    const t = type.toLowerCase();
+    for (const [k, v] of Object.entries(FISH_EMOJI)) if (t.includes(k)) return v;
+    return FISH_EMOJI.default;
+  }
+
+  // ── Add entry ────────────────────────────────────────────────────
+  async function addEntry() {
+    const person = document.getElementById('inp-person').value.trim();
+    const type   = document.getElementById('inp-type').value.trim();
+    const amount = parseFloat(document.getElementById('inp-amount').value);
+    const unit   = document.getElementById('inp-unit').value;
+    const date   = document.getElementById('inp-date').value;
+    const notes  = document.getElementById('inp-notes').value.trim();
+
+    if (!person) { document.getElementById('inp-person').focus(); toast('⚠ Please enter who brought the fish'); return; }
+    if (!type)   { document.getElementById('inp-type').focus();   toast('⚠ Please enter the fish type'); return; }
+    if (!amount || amount <= 0) { document.getElementById('inp-amount').focus(); toast('⚠ Please enter a valid amount'); return; }
+    if (!date)   { document.getElementById('inp-date').focus();   toast('⚠ Please select a date'); return; }
+
+    // Disable button while saving
+    const btn = document.querySelector('.btn-add');
+    btn.textContent = 'Saving…';
+    btn.disabled = true;
+
+    try {
+      await addDoc(catchesCol, { person, type, amount, unit, date, notes, createdAt: serverTimestamp() });
+      toast(`✓ Logged ${amount} ${unit} of ${type} from ${person}`);
+      document.getElementById('inp-type').value = '';
+      document.getElementById('inp-amount').value = '';
+      document.getElementById('inp-notes').value = '';
+      document.getElementById('inp-person').focus();
+    } catch(err) {
+      toast('❌ Failed to save — check Firestore rules');
+      console.error(err);
+    }
+
+    btn.textContent = '+ Log This Catch';
+    btn.disabled = false;
+  }
+
+  // ── Delete entry ─────────────────────────────────────────────────
+  async function deleteEntry(id) {
+    try {
+      await deleteDoc(doc(db, "catches", id));
+      toast('Entry removed');
+    } catch(err) {
+      toast('❌ Could not delete — check Firestore rules');
+      console.error(err);
+    }
+  }
+
+  // ── Sort ─────────────────────────────────────────────────────────
+  function sortBy(field) {
+    if (sortField === field) sortAsc = !sortAsc;
+    else { sortField = field; sortAsc = true; }
+    render();
+  }
+
+  // ── Filter ───────────────────────────────────────────────────────
+  function filterBy(person, btn) {
+    activeFilter = person;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  // ── Render ───────────────────────────────────────────────────────
+  function render() {
+    const people = [...new Set(entries.map(e => e.person))];
+    const filterRow = document.getElementById('filter-row');
+    filterRow.innerHTML = `<button class="filter-btn ${activeFilter==='all'?'active':''}" onclick="filterBy('all',this)">All</button>`;
+    people.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'filter-btn' + (activeFilter === p ? ' active' : '');
+      b.textContent = p;
+      b.onclick = function() { filterBy(p, this); };
+      filterRow.appendChild(b);
+    });
+
+    let data = activeFilter === 'all' ? [...entries] : entries.filter(e => e.person === activeFilter);
+    data.sort((a, b) => {
+      let va = a[sortField], vb = b[sortField];
+      if (sortField === 'amount') { va = Number(va); vb = Number(vb); }
+      if (va < vb) return sortAsc ? -1 : 1;
+      if (va > vb) return sortAsc ? 1 : -1;
+      return 0;
+    });
+
+    const totalFish   = entries.reduce((s, e) => s + e.amount, 0);
+    const uniquePeople = new Set(entries.map(e => e.person)).size;
+    const uniqueTypes  = new Set(entries.map(e => e.type.toLowerCase())).size;
+    document.getElementById('stat-total').textContent = entries.length;
+    document.getElementById('stat-fish').textContent  = Math.round(totalFish * 10) / 10;
+    document.getElementById('stat-people').textContent = uniquePeople;
+    document.getElementById('stat-types').textContent  = uniqueTypes;
+
+    const tbody = document.getElementById('log-body');
+    const empty = document.getElementById('empty-state');
+
+    if (data.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      tbody.innerHTML = data.map((e, i) => `
+        <tr style="animation-delay:${i * 0.04}s">
+          <td><span class="person-tag">${esc(e.person)}</span></td>
+          <td><span class="fish-badge">${getFishEmoji(e.type)} ${esc(e.type)}</span></td>
+          <td><span class="amount-tag">${e.amount}</span> <span style="color:var(--mist);font-size:0.78rem">${e.unit}</span></td>
+          <td><span class="date-tag">${formatDate(e.date)}</span></td>
+          <td style="color:var(--mist);font-size:0.82rem;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.notes) || '—'}</td>
+          <td><button class="delete-btn" onclick="window._deleteEntry('${e.id}')" title="Remove">✕</button></td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  function esc(str) {
+    return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function formatDate(d) {
+    if (!d) return '—';
+    const [y, m, day] = d.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${months[parseInt(m)-1]} ${parseInt(day)}, ${y}`;
+  }
+
+  // ── Expose to global scope (needed for inline onclick) ───────────
+  window._deleteEntry = deleteEntry;
+  window.addEntry     = addEntry;
+  window.sortBy       = sortBy;
+  window.filterBy     = filterBy;
+
+  // ── Real-time listener from Firestore ────────────────────────────
+  const q = query(catchesCol, orderBy('createdAt', 'desc'));
+  onSnapshot(q, (snapshot) => {
+    entries = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  }, (err) => {
+    toast('❌ Firestore connection error — check console');
+    console.error(err);
+  });
+
+  // ── Enter key shortcut ───────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      const active = document.activeElement;
+      if (['inp-person','inp-type','inp-amount','inp-date','inp-notes'].includes(active.id)) addEntry();
+    }
+  });
+</script>
+
+</body>
+</html>
